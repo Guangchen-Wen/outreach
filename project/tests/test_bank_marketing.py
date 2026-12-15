@@ -73,10 +73,15 @@ class DataContractTests(unittest.TestCase):
         self.assertEqual(type(builder).__module__, "src.data_preparation")
 
     def test_local_launch_uses_project_dependencies(self):
-        script = (Path(BASE_DIR) / "start.py").read_text()
-        self.assertIn('Path("requirements.txt")', script)
-        self.assertIn('"streamlit", "run", "app.py"', script)
-        self.assertIn("--server.address=127.0.0.1", script)
+        from launcher import environment, available_port
+        import socket
+        import sys
+
+        with patch("launcher.subprocess.run") as run:
+            self.assertEqual(environment(), sys.executable)
+            run.assert_not_called()
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", available_port()))
 
     def test_source_and_complete_disjoint_split(self):
         self.assertEqual(sha256(RAW_DATA_PATH), EXPECTED_RAW_SHA256)
@@ -378,7 +383,7 @@ class DemoTests(unittest.TestCase):
     """Exercise the packaged models through the Streamlit interface."""
 
     def open_app(self):
-        app = AppTest.from_file(str(Path(BASE_DIR) / "app.py"), default_timeout=90).run()
+        app = AppTest.from_file(str(Path(BASE_DIR) / "dashboard.py"), default_timeout=90).run()
         self.assertFalse(app.exception, app.exception)
         self.assertFalse(app.error, app.error)
         return app

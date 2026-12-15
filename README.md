@@ -1,71 +1,66 @@
-# Outreach
+# Outreach · AIT201
 
-Which customers are likely to subscribe to a term deposit before the bank calls?
-Outreach compares six classifiers on the same 9,043 holdout records. Change a
-customer profile to update the prediction, or move the call threshold to see how
-many subscribers a campaign would reach in the historical data.
+**Can the bank identify likely term-deposit subscribers before calling?**
 
-## Run the demo
+We compared six classifiers on the same 9,043 customers. Random Forest identified 623 of 1,058 subscribers while flagging 1,630 customers for a call.
 
-[Download the project](https://github.com/Guangchen-Wen/outreach/archive/refs/heads/main.zip)
-and extract the whole folder. Install [uv](https://docs.astral.sh/uv/getting-started/installation/)
-or Python 3.10 on the computer first. With uv, the launcher can fetch Python 3.10 for you.
+## Open the project
 
-| System | Start |
+[Download the ZIP](https://github.com/Guangchen-Wen/outreach/archive/refs/heads/main.zip), extract the whole folder, then double-click **one** file.
+
+| To do this | Open |
 | --- | --- |
-| Windows | Double-click `Start.bat`. |
-| macOS | Double-click `Start.command`. If the ZIP lost its execute permission, run `sh Start.command` in the project folder. |
-| Linux | Run `sh Start.command` in the project folder. |
+| Review the results immediately, even offline | **Results.html** |
+| Run the interactive dashboard on macOS | **Start Mac.command** |
+| Run the interactive dashboard on Windows | **Start Windows.bat** |
 
-The first start needs internet access to install dependencies. The data and
-trained models are included. Keep the terminal open. If the browser does not
-open, follow the local URL printed in the terminal. Press Ctrl+C to stop.
+The first interactive launch needs internet access and can take a few minutes. Mac setup is automatic. On Windows, install [uv](https://docs.astral.sh/uv/getting-started/installation/) or Python 3.10 first. The browser opens when the server is ready. Keep the terminal open and press Ctrl+C when finished.
 
-![Default customer, Random Forest, 44.5% predicted subscription probability](docs/prediction.png)
+If no tab appears, open the **Dashboard ready** link printed in the terminal. If your Mac did not preserve the file's execute permission, open Terminal in the extracted folder and run `sh "Start Mac.command"`. All code, data and fitted models are inside `project/`. No retraining is needed.
 
-## Try it
+## A one-minute demonstration
 
-1. Drag the call threshold from **50% to 40%**. The default customer moves to high priority while the probability stays at **44.5%**. Open **Campaign results** to see the change in recall.
-2. Select **Pin prediction**, then the pencil next to the customer. Change a field and compare the new score with the original. Select **Done** to close the editor.
-3. Open **Why this score?** for the main factors. **SHAP details** shows individual model inputs. These contributions describe the prediction, not the effect of changing a customer's circumstances.
+1. Drag the threshold from **50% to 40%**. The default customer moves to high priority. The predicted probability stays at **44.5%**.
+2. Open **Campaign results**. Recall rises as more customers qualify for calls.
+3. **Pin prediction**, select the pencil beside the customer and change a field. **Why this score?** shows the contributions behind the updated prediction.
 
-**Models** compares the saved predictions independently of the live threshold.
-**Feature impact** calculates SHAP values for a sample. **Records** loads an
-individual holdout case. The SVM displays an uncalibrated score.
+![Outreach prediction screen](project/docs/prediction.png)
 
-## Code and results
+## Reading the results
 
-| File or folder | Purpose |
+An always-negative classifier gets 88.3% accuracy but finds no subscribers. Random Forest and SVM are nearly tied on F1 (0.4635 and 0.4633). Gradient Boosting captures 66 more subscribers than Random Forest at the cost of 425 additional flagged customers. The preferred trade-off depends on call capacity.
+
+- [Model scores](project/outputs/evaluation/model_summary.csv) and [individual predictions](project/outputs/evaluation/holdout_predictions.csv) use the saved classifications. The live slider does not change them.
+- [Split and preprocessing](project/data/processed/metadata.json) document the stratified split, seed 42, and the 36,168 training rows. We excluded call duration and fitted transformations on the training set only.
+- [Training-set analysis](project/outputs/eda/figures/) and [model selection](project/outputs/model_tuning/) show the analysis behind the demo.
+
+This retrospective test does not establish the effect of calling a customer. SHAP describes model behaviour. The SVM displays an uncalibrated score.
+
+<details>
+<summary>Code map and reproduction commands</summary>
+
+| Inside project/ | Purpose |
 | --- | --- |
-| `app.py`, `studio/` | Streamlit entry point and interactive interface |
-| `src/prediction.py` | Profile validation, inference and holdout distributions |
-| `src/data_preparation.py`, `src/eda.py` | Shared split, preprocessing and exploratory analysis |
-| `src/model_tuning.py`, `src/models.py`, `src/shap_explanation.py` | Model selection, evaluation and explanations |
-| `outputs/evaluation/model_summary.csv` | Saved results for six models and a majority-class baseline |
-| `data/`, `models/`, `outputs/` | Raw and transformed data, fitted models and generated reports |
+| [src/data_preparation.py](project/src/data_preparation.py) and [src/eda.py](project/src/eda.py) | Validate, split, transform and explore the data |
+| [run_pipeline.py](project/run_pipeline.py) and [src/](project/src/) | Tune and train classifiers, evaluate predictions and compute SHAP values |
+| [dashboard.py](project/dashboard.py) and [studio/](project/studio/) | Connect the model to the interactive interface |
+| [tests/](project/tests/) | Check the split, saved models, application and explanations |
 
-### Reproduce the analysis
-
-Run these commands from the project root with uv. The test suite checks the
-split, transformations, saved predictions and explanations.
+With uv installed, run from the extracted folder.
 
 ```sh
+cd project
 uv run --python 3.10 --with-requirements requirements.txt python -m unittest discover -s tests
 ```
 
-To retrain, run the following command in a separate copy. It rewrites the
-processed data, models and evaluation results.
+To retrain, run the following command from `project/` **in a separate copy**. It replaces processed data, fitted models and evaluation files. Results.html is a snapshot of the submitted run.
 
 ```sh
 uv run --python 3.10 --with-requirements requirements.txt python run_pipeline.py
 ```
 
+</details>
+
 ## Data
 
-Moro, S., Rita, P., & Cortez, P. (2014). [Bank Marketing](https://doi.org/10.24432/C5K306).
-UCI Machine Learning Repository. The dataset is distributed under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-
-We use the 45,211 rows in `bank-full.csv`. A stratified split with seed 42
-reserves 9,043 rows for testing. Preprocessing is fitted on the 36,168 training
-rows. Call duration is excluded because it is unknown before the call.
+Moro, S., Rita, P., & Cortez, P. (2014). [Bank Marketing](https://doi.org/10.24432/C5K306). UCI Machine Learning Repository. We split and transformed the 45,211 rows of `bank-full.csv`. The dataset is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

@@ -5,13 +5,14 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-from src.prediction import Predictor
 
 STATIC = Path(__file__).resolve().parent / "studio"
 
 
-@st.cache_resource(show_spinner=False)
+@st.cache_resource(show_spinner="Preparing the models and holdout data…")
 def load_studio():
+    from src.prediction import Predictor
+
     return Predictor()
 
 

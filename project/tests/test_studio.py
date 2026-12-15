@@ -39,11 +39,12 @@ class PresentationTests(unittest.TestCase):
 
     def test_studio_launcher(self):
         base = Path(__file__).resolve().parents[1]
-        for name in ("Start.command", "Start.bat"):
-            launcher = (base / name).read_text()
-            self.assertIn("streamlit run app.py", launcher)
-            self.assertIn("start.py", launcher)
-            self.assertIn("--server.address=127.0.0.1", launcher)
+        for name in ("Start Mac.command", "Start Windows.bat"):
+            launcher = (base.parent / name).read_text()
+            self.assertIn("launcher.py", launcher)
+            self.assertIn("project", launcher)
+        self.assertTrue((base / "launcher.py").is_file())
+        self.assertTrue((base / "dashboard.py").is_file())
         for asset in (
             "index.html",
             "tokens.css",
