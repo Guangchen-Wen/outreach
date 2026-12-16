@@ -5,9 +5,8 @@ trap 'code=$?; if [ "$code" -ne 0 ]; then echo "Startup stopped. Check the messa
 cd project
 export PATH="$PATH:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/Library/Frameworks/Python.framework/Versions/3.10/bin"
 echo "Outreach | Preparing the local dashboard…"
-if [ -x .venv/bin/python ]; then
-    .venv/bin/python launcher.py
-elif ! command -v uv >/dev/null 2>&1 && command -v python3.10 >/dev/null 2>&1; then
+unset PYTHONHOME PYTHONPATH VIRTUAL_ENV
+if ! command -v uv >/dev/null 2>&1 && command -v python3.10 >/dev/null 2>&1; then
     python3.10 launcher.py
 else
     uv=$(command -v uv || true)
@@ -28,5 +27,5 @@ else
         fi
     fi
     echo "Loading Outreach. The first run can take a few minutes."
-    "$uv" run --python 3.10 --with-requirements requirements.txt python launcher.py
+    "$uv" run --no-project --python 3.10 --with-requirements requirements.txt python launcher.py
 fi
