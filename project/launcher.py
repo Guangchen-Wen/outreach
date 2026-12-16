@@ -1,6 +1,7 @@
 """Prepare a local environment and open the dashboard after it is ready."""
 
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -15,7 +16,25 @@ from urllib.request import urlopen
 
 def environment():
     if sys.version_info[:2] != (3, 10):
-        raise SystemExit("Outreach requires Python 3.10. Install uv or Python 3.10 and try again.")
+        # Keep the fitted models on their original dependency versions.
+        runtime = Path(".runtime").resolve()
+        binary = "uv.exe" if os.name == "nt" else "uv"
+        uv = shutil.which("uv") or runtime / binary
+        if not Path(uv).is_file():
+            tools = runtime / "tools"
+            uv = next(tools.rglob(binary), tools / binary)
+            if not uv.is_file():
+                subprocess.run(
+                    [sys.executable, "-m", "pip", "install", "--target",
+                     str(tools), "uv==0.13.15"], check=True
+                )
+                if not uv.is_file():
+                    uv = next(tools.rglob(binary))
+        print("Preparing the isolated dashboard environment...", flush=True)
+        raise SystemExit(subprocess.call([
+            str(uv), "run", "--no-project", "--python", "3.10",
+            "--with-requirements", "requirements.txt", "python", "launcher.py",
+        ]))
     packages = Path("requirements.txt").read_text().splitlines()
     try:
         if all(
@@ -25,7 +44,7 @@ def environment():
             return sys.executable
     except metadata.PackageNotFoundError:
         pass
-    folder = Path(".venv")
+    folder = Path(".runtime/venv310")
     python = folder / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     if not python.exists():
         venv.create(folder, with_pip=True)
