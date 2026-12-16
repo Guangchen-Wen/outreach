@@ -14,7 +14,7 @@ We compared six classifiers on the same 9,043 customers. Random Forest identifie
 | Run the interactive dashboard on macOS | **Start Mac.command** |
 | Run the interactive dashboard on Windows | **Start Windows.bat** |
 
-The first interactive launch needs internet access and can take a few minutes. Mac setup is automatic. On Windows, install [uv](https://docs.astral.sh/uv/getting-started/installation/) or Python 3.10 first. The browser opens when the server is ready. Keep the terminal open and press Ctrl+C when finished.
+The first interactive launch needs internet access and can take a few minutes. Windows (x64) and macOS automatically prepare a separate Python 3.10 runtime for the saved models. Keep your existing Python, including 3.13. If your network blocks the installer, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and reopen the launcher. The browser opens when the server is ready. Keep the terminal open and press Ctrl+C when finished.
 
 If no tab appears, open the **Dashboard ready** link printed in the terminal. If your Mac did not preserve the file's execute permission, open Terminal in the extracted folder and run `sh "Start Mac.command"`. All code, data and fitted models are inside `project/`. No retraining is needed.
 

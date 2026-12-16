@@ -8,7 +8,11 @@ Open Results.html in a browser. This snapshot needs no installation.
 
 RUN THE INTERACTIVE DEMO
 macOS      Double-click Start Mac.command.
-Windows    Install uv or Python 3.10, then double-click Start Windows.bat.
+Windows    Double-click Start Windows.bat (64-bit Windows).
+
+Keep your existing Python, including 3.13. Both launchers prepare a separate
+Python 3.10 environment for the saved models. If the installer is blocked,
+install uv from https://docs.astral.sh/uv/ and reopen the launcher.
 
 The first launch needs internet access to install dependencies. Allow several
 minutes. The fitted models are included. Keep the terminal open during the
