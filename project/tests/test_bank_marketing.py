@@ -83,6 +83,19 @@ class DataContractTests(unittest.TestCase):
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", available_port()))
 
+    def test_python_313_starts_isolated_runtime(self):
+        import launcher
+
+        with patch.object(launcher.sys, "version_info", (3, 13)), \
+             patch("launcher.shutil.which", return_value=launcher.sys.executable), \
+             patch("launcher.subprocess.call", return_value=0) as run, \
+             self.assertRaises(SystemExit) as result:
+            launcher.environment()
+        self.assertEqual(result.exception.code, 0)
+        command = run.call_args.args[0]
+        self.assertEqual(command[command.index("--python") + 1], "3.10")
+        self.assertEqual(command[-2:], ["python", "launcher.py"])
+
     def test_source_and_complete_disjoint_split(self):
         self.assertEqual(sha256(RAW_DATA_PATH), EXPECTED_RAW_SHA256)
         self.assertFalse(set(self.X.index) & set(self.T.index))
