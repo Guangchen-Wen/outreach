@@ -1,7 +1,6 @@
 """Prepare a local environment and open the dashboard after it is ready."""
 
 import os
-import shutil
 import socket
 import subprocess
 import sys
@@ -14,41 +13,46 @@ from urllib.error import URLError
 from urllib.request import urlopen
 
 
+REQUIREMENTS = "requirements-313.txt" if sys.version_info[:2] == (3, 13) else "requirements.txt"
+
+
+def dependencies_ready():
+    for requirement in Path(REQUIREMENTS).read_text().splitlines():
+        if not requirement.strip():
+            continue
+        name, version = requirement.split("==")
+        try:
+            if metadata.version(name) != version:
+                return False
+        except metadata.PackageNotFoundError:
+            return False
+    return True
+
+
 def environment():
-    if sys.version_info[:2] != (3, 10):
-        # Keep the fitted models on their original dependency versions.
-        runtime = Path(".runtime").resolve()
-        binary = "uv.exe" if os.name == "nt" else "uv"
-        uv = shutil.which("uv") or runtime / binary
-        if not Path(uv).is_file():
-            tools = runtime / "tools"
-            uv = next(tools.rglob(binary), tools / binary)
-            if not uv.is_file():
-                subprocess.run(
-                    [sys.executable, "-m", "pip", "install", "--target",
-                     str(tools), "uv==0.13.15"], check=True
-                )
-                if not uv.is_file():
-                    uv = next(tools.rglob(binary))
-        print("Preparing the isolated dashboard environment...", flush=True)
-        raise SystemExit(subprocess.call([
-            str(uv), "run", "--no-project", "--python", "3.10",
-            "--with-requirements", "requirements.txt", "python", "launcher.py",
-        ]))
-    packages = Path("requirements.txt").read_text().splitlines()
-    try:
-        if all(
-            metadata.version(name) == version
-            for name, version in (line.split("==") for line in packages if line.strip())
-        ):
-            return sys.executable
-    except metadata.PackageNotFoundError:
-        pass
-    folder = Path(".runtime/venv310")
+    major, minor = sys.version_info[:2]
+    if (major, minor) not in {(3, 10), (3, 13)}:
+        raise SystemExit("Use the Mac or Windows launcher, or Python 3.13 or 3.10.")
+    print(f"Outreach | Python {major}.{minor}", flush=True)
+    if dependencies_ready():
+        return sys.executable
+
+    folder = Path(f".runtime/venv{major}{minor}").resolve()
     python = folder / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-    if not python.exists():
-        venv.create(folder, with_pip=True)
-    subprocess.run([python, "-m", "pip", "install", "-r", "requirements.txt"], check=True)
+    if python.is_file():
+        check = subprocess.run(
+            [python, "-c", "from launcher import dependencies_ready; "
+             "raise SystemExit(not dependencies_ready())"]
+        )
+        if check.returncode == 0:
+            return str(python)
+
+    print("Setting up the project packages. The first launch needs internet.", flush=True)
+    venv.create(folder, with_pip=True)
+    subprocess.run(
+        [python, "-m", "pip", "install", "--disable-pip-version-check",
+         "--only-binary=:all:", "-r", REQUIREMENTS], check=True
+    )
     return str(python)
 
 
